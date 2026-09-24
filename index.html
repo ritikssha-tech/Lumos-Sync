@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Lumos-Sync</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;600&display=swap');
+
+:root{
+  --bg0:#05070f;--bg1:#090d18;--bg2:#0f1525;--bg3:#161e30;
+  --border:rgba(99,179,237,0.11);--border-hi:rgba(99,179,237,0.28);
+  --cyan:#38bdf8;--cyan-d:#0ea5e9;--cyan-g:rgba(56,189,248,0.18);
+  --gold:#f59e0b;--gold-d:#d97706;--gold-g:rgba(245,158,11,0.18);
+  --green:#22c55e;--green-g:rgba(34,197,94,0.35);
+  --red:#ef4444;
+  --t1:#e8edf5;--t2:#8fa3be;--t3:#3d5270;
+  --ui:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;
+  --r:18px;--rs:12px;
+  --shadow:0 8px 32px rgba(0,0,0,0.5);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  background:var(--bg0);color:var(--t1);font-family:var(--ui);
+  min-height:100dvh;overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;user-select:none;
+}
+
+/* Subtle grid bg */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(56,189,248,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(56,189,248,.018) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0;
+}
+
+/* Ambient top glow */
+body::after{
+  content:'';position:fixed;top:-120px;left:50%;transform:translateX(-50%);
+  width:600px;height:240px;
+  background:radial-gradient(ellipse,rgba(56,189,248,.06) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── HEADER ── */
+header{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,7,15,.88);
+  backdrop-filter:blur(20px);
+}
+
+.logo{display:flex;align-items:center;gap:11px}
+
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--cyan) 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  box-shadow:0 0 20px rgba(245,158,11,.35),0 0 40px rgba(56,189,248,.12);
+}
+
+.logo-text{
+  font-size:17px;font-weight:700;letter-spacing:-.5px;
+  background:linear-gradient(90deg,var(--t1) 30%,var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo-sub{
+  font-family:var(--mono);font-size:8.5px;color:var(--t3);
+  letter-spacing:2px;text-transform:uppercase;margin-top:-2px;
+}
+
+.header-right{display:flex;align-items:center;gap:8px}
+
+.demo-badge{
+  display:none;align-items:center;gap:5px;
+  padding:4px 10px;
+  background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);
+  border-radius:100px;
+  font-family:var(--mono);font-size:10px;color:var(--gold);
+  letter-spacing:.5px;
+}
+.demo-badge.show{display:flex}
+
+.status-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:100px;
+  font-family:var(--mono);font-size:10.5px;color:var(--t2);
+  letter-spacing:.5px;
+}
+.live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 8px var(--green);
+  animation:blink 2s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── TABS ── */
+.tabs{
+  position:relative;z-index:1;
+  display:flex;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,7,15,.6);
+  max-width:520px;margin:0 auto;
+}
+.tab{
+  flex:1;padding:12px 6px 10px;
+  text-align:center;
+  font-size:11.5px;font-weight:600;letter-spacing:.4px;
+  color:var(--t3);
+  border-bottom:2px solid transparent;
+  cursor:pointer;
+  transition:color .2s,border-color .2s;
+  margin-bottom:-1px;
+}
+.tab.active{color:var(--cyan);border-color:var(--cyan);}
+.tab-icon{font-size:15px;display:block;margin-bottom:2px}
+
+/* ── PAGES ── */
+.page{
+  display:none;position:relative;z-index:1;
+  padding:14px 15px 24px;
+  max-width:520px;margin:0 auto;
+  flex-direction:column;gap:12px;
+}
+.page.active{display:flex}
+
+/* ── CARD ── */
+.card{
+  background:var(--bg1);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:18px;
+  position:relative;overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan-g),transparent);
+}
+.card-label{
+  font-family:var(--mono);font-size:9px;color:var(--t3);
+  letter-spacing:2.5px;text-transform:uppercase;margin-bottom:14px;
+}
+
+/* ── ALIGN PAGE ── */
+.align-head{
+  text-align:center;margin-bottom:4px;
+  font-size:15px;font-weight:700;letter-spacing:-.2px;
+}
+.align-hint{
+  text-align:center;font-size:12px;color:var(--t2);
+  line-height:1.65;margin-bottom:18px;min-height:38px;
+  padding:0 4px;
+}
+
+/* Arena (bubble leveler) */
+.arena{
+  position:relative;width:100%;
+  max-width:290px;margin:0 auto;
+  aspect-ratio:1;
+}
+
+/* Tick marks on outer ring */
+.ring-outer{
+  position:absolute;inset:0;border-radius:50%;
+  border:2px solid rgba(56,189,248,.14);
+  background:radial-gradient(ellipse at 30% 25%,rgba(56,189,248,.04),rgba(5,7,15,.98) 65%);
+}
+
+.tick-svg{
+  position:absolute;inset:0;width:100%;height:100%;
+  overflow:visible;pointer-events:none;
+}
+
+.ch-h{position:absolute;top:50%;left:6%;right:6%;height:1px;transform:translateY(-50%);background:rgba(56,189,248,.08)}
+.ch-v{position:absolute;left:50%;top:6%;bottom:6%;width:1px;transform:translateX(-50%);background:rgba(56,189,248,.08)}
+.ring-m{position:absolute;border-radius:50%;border:1px dashed rgba(56,189,248,.1);top:24%;left:24%;right:24%;bottom:24%}
+.ring-s{position:absolute;border-radius:50%;border:1px dashed rgba(56,189,248,.06);top:38%;left:38%;right:38%;bottom:38%}
+
+.target-zone{
+  position:absolute;
+  width:16%;padding-top:16%;border-radius:50%;
+  border:2px solid var(--gold);
+  background:rgba(245,158,11,.08);
+  box-shadow:0 0 16px rgba(245,158,11,.28);
+  transform:translate(-50%,-50%);
+  transition:left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1),border-color .3s,background .3s,box-shadow .3s;
+}
+.target-zone.matched{
+  border-color:var(--green);
+  background:rgba(34,197,94,.1);
+  box-shadow:0 0 24px var(--green-g);
+}
+.target-ring{
+  position:absolute;inset:-6px;border-radius:50%;
+  border:1px solid rgba(245,158,11,.28);
+  animation:pulse-ring 2.2s ease-in-out infinite;
+}
+@keyframes pulse-ring{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.22);opacity:.15}}
+
+/* Glow behind arena when aligned */
+.glow-ring{
+  position:absolute;inset:-60px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(34,197,94,.18),transparent 70%);
+  opacity:0;transition:opacity .5s;pointer-events:none;z-index:0;
+}
+.glow-ring.active{opacity:1;animation:glow-pulse 1.8s ease-in-out infinite}
+@keyframes glow-pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.1);opacity:.3}}
+
+/* Bubble */
+.bubble{
+  position:absolute;
+  width:14%;padding-top:14%;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;z-index:10;
+  background:radial-gradient(circle at 33% 28%,rgba(255,255,255,.95),rgba(56,189,248,.8) 55%,rgba(56,189,248,.1));
+  box-shadow:
+    0 0 0 1.5px rgba(56,189,248,.6),
+    0 0 18px rgba(56,189,248,.5),
+    inset 0 2px 5px rgba(255,255,255,.4);
+  transition:left .08s ease-out,top .08s ease-out,background .3s,box-shadow .4s;
+}
+.bubble.on{
+  background:radial-gradient(circle at 33% 28%,#fff,var(--green) 55%,rgba(34,197,94,.15));
+  box-shadow:
+    0 0 0 2.5px rgba(34,197,94,.8),
+    0 0 32px var(--green-g),
+    0 0 70px rgba(34,197,94,.15),
+    inset 0 2px 5px rgba(255,255,255,.55);
+}
+
+/* ── READOUT ROWS ── */
+.readout-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px;
+}
+.readout{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);padding:10px 13px;
+  display:flex;align-items:baseline;gap:5px;
+}
+.readout-lbl{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:1.5px;width:46px;flex-shrink:0}
+.readout-val{
+  font-family:var(--mono);font-size:21px;font-weight:600;
+  color:var(--cyan);flex:1;transition:color .3s;
+}
+.readout-val.ok{color:var(--green)}
+.readout-unit{font-size:10px;color:var(--t3)}
+
+.err-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.err-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 13px;}
+.err-lbl{font-family:var(--mono);font-size:8.5px;color:var(--t3);letter-spacing:1.5px;margin-bottom:3px}
+.err-val{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--gold)}
+.err-val.ok{color:var(--green)}
+
+/* Direction hints */
+.dir-row{
+  display:flex;align-items:center;justify-content:center;
+  gap:7px;flex-wrap:wrap;margin-top:11px;
+}
+.dir-chip{
+  padding:5px 12px;border-radius:100px;
+  background:var(--bg3);border:1px solid var(--border);
+  font-family:var(--mono);font-size:10.5px;color:var(--t3);
+  transition:all .2s;
+}
+.dir-chip.active{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:var(--gold);}
+.dir-chip.done{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.3);color:var(--green);}
+
+/* Status bar */
+.status-bar{
+  margin-top:12px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);padding:13px 14px;
+  display:flex;align-items:center;gap:12px;
+  transition:border-color .35s,background .35s;
+}
+.status-bar.good{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06);}
+.status-bar.warn{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.04);}
+.status-icon{font-size:22px;flex-shrink:0}
+.status-main{font-size:13.5px;font-weight:600}
+.status-sub{font-size:10.5px;color:var(--t2);margin-top:2px;font-family:var(--mono)}
+
+/* Confidence bar */
+.conf-wrap{margin-top:11px}
+.conf-head{
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:9.5px;color:var(--t3);
+  margin-bottom:7px;letter-spacing:.5px;
+}
+.conf-track{height:5px;background:var(--bg3);border-radius:5px;overflow:hidden}
+.conf-fill{
+  height:100%;border-radius:5px;
+  background:linear-gradient(90deg,var(--cyan-d),var(--green));
+  transition:width .4s ease;box-shadow:0 0 8px rgba(34,197,94,.3);
+}
+
+/* Tremor filter note */
+.filter-note{
+  display:flex;align-items:center;gap:9px;
+  margin-top:10px;padding:9px 13px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);
+}
+.filter-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;box-shadow:0 0 6px var(--green);}
+.filter-txt{font-family:var(--mono);font-size:10px;color:var(--t3);}
+
+/* ── SOLAR PAGE ── */
+.sol-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.sol-stat{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);padding:13px 8px;text-align:center;
+}
+.sol-val{
+  font-family:var(--mono);font-size:22px;font-weight:600;
+  color:var(--cyan);line-height:1.1;
+}
+.sol-val.gold{color:var(--gold)}.sol-val.grn{color:var(--green)}
+.sol-lbl{font-size:10px;color:var(--t3);margin-top:5px}
+
+.loc-row{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:10px;padding:10px 13px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);
+}
+.loc-lbl{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:1.5px;margin-bottom:3px}
+.loc-val{font-family:var(--mono);font-size:12.5px;color:var(--t1)}
+
+/* Sun arc canvas */
+#sunCanvas{width:100%;height:150px;border-radius:10px;display:block;background:var(--bg2);}
+
+.sys-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 0;border-bottom:1px solid var(--border);
+}
+.sys-row:last-child{border-bottom:none}
+.sys-k{font-size:12.5px;color:var(--t2)}
+.sys-v{font-family:var(--mono);font-size:12.5px;color:var(--cyan);font-weight:600}
+
+/* ── OUTPUT PAGE ── */
+.output-hero{
+  text-align:center;padding:20px 12px 16px;
+}
+.output-gain-label{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:2px;margin-bottom:8px}
+.output-gain{
+  font-size:56px;font-weight:700;letter-spacing:-2px;
+  background:linear-gradient(135deg,var(--gold),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1;
+}
+.output-sub{font-size:12px;color:var(--t2);margin-top:8px}
+
+.output-bars{
+  display:flex;align-items:flex-end;gap:4px;
+  height:120px;padding:0 4px;
+  border-bottom:1px solid var(--border);
+}
+.ob-group{flex:1;display:flex;gap:2px;align-items:flex-end}
+.ob{border-radius:4px 4px 0 0;flex:1;transition:height .6s ease}
+.ob-std{background:rgba(56,189,248,.2)}
+.ob-boost{background:linear-gradient(to top,var(--gold-d),var(--gold));opacity:.9}
+.chart-legend{
+  display:flex;gap:14px;margin-top:10px;
+  font-family:var(--mono);font-size:10px;color:var(--t3);
+}
+.legend-dot{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}
+
+.compare-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:2px}
+.comp-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);padding:14px;text-align:center;
+}
+.comp-label{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:1.5px;margin-bottom:8px}
+.comp-val{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--cyan);line-height:1}
+.comp-val.boost{color:var(--gold)}
+.comp-sub{font-size:10px;color:var(--t3);margin-top:5px}
+
+.savings-bar-wrap{margin-top:4px}
+.sav-item{margin-bottom:14px}
+.sav-head{display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:6px}
+.sav-track{height:6px;background:var(--bg3);border-radius:6px;overflow:hidden}
+.sav-fill{height:100%;border-radius:6px;transition:width 1s ease}
+
+/* ── GUIDE PAGE ── */
+.step{
+  display:flex;gap:14px;align-items:flex-start;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.step:last-child{border-bottom:none}
+.step-num{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  background:var(--bg3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:11px;font-weight:600;color:var(--cyan);
+  margin-top:2px;
+}
+.step-title{font-size:13.5px;font-weight:600;margin-bottom:4px}
+.step-body{font-size:12px;color:var(--t2);line-height:1.7}
+.step-body b{color:var(--t1);font-weight:600}
+.step-tag{
+  display:inline-block;margin-top:7px;
+  padding:3px 9px;border-radius:100px;
+  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);
+  font-family:var(--mono);font-size:9px;color:var(--gold);letter-spacing:.5px;
+}
+
+/* ── ABOUT PAGE ── */
+.about-desc{font-size:13px;color:var(--t2);line-height:1.8;margin-bottom:14px}
+.about-desc strong{color:var(--t1);font-weight:600}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.tag{
+  padding:4px 11px;border-radius:100px;
+  background:var(--bg3);border:1px solid var(--border);
+  font-size:11px;color:var(--t2);font-family:var(--mono);
+}
+
+.impact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.imp-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rs);padding:13px 8px;text-align:center;
+}
+.imp-val{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--gold);line-height:1.1}
+.imp-lbl{font-size:10px;color:var(--t3);margin-top:5px;line-height:1.4}
+
+.about-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 0;border-bottom:1px solid var(--border);
+}
+.about-row:last-child{border-bottom:none}
+.about-k{font-size:12.5px;color:var(--t2)}
+.about-v{font-family:var(--mono);font-size:12.5px;color:var(--cyan);font-weight:600}
+
+/* ── OVERLAY ── */
+.overlay{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(5,7,15,.97);
+  backdrop-filter:blur(16px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:28px;gap:14px;text-align:center;
+}
+.overlay.hidden{display:none}
+.ov-sun{
+  font-size:54px;line-height:1;
+  animation:ov-spin 8s linear infinite;
+  display:block;
+}
+@keyframes ov-spin{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(40deg)}}
+.ov-title{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:4px}
+.ov-body{
+  font-size:13.5px;color:var(--t2);line-height:1.8;
+  max-width:310px;margin:0 auto;
+}
+.ov-body strong{color:var(--t1)}
+
+.btn-primary{
+  background:linear-gradient(135deg,var(--cyan-d),var(--cyan));
+  color:#05070f;font-family:var(--ui);font-size:15px;font-weight:700;
+  border:none;border-radius:13px;padding:15px 36px;cursor:pointer;
+  box-shadow:0 0 28px rgba(56,189,248,.35);
+  -webkit-appearance:none;transition:transform .15s,box-shadow .15s;
+  width:100%;max-width:280px;
+}
+.btn-primary:active{transform:scale(.97);box-shadow:0 0 14px rgba(56,189,248,.2)}
+
+.btn-ghost{
+  background:transparent;color:var(--t3);
+  font-family:var(--ui);font-size:13px;
+  border:1px solid var(--border);border-radius:11px;
+  padding:11px 24px;cursor:pointer;
+  -webkit-appearance:none;width:100%;max-width:280px;
+  transition:border-color .2s,color .2s;
+}
+.btn-ghost:hover{border-color:var(--border-hi);color:var(--t2)}
+
+.ov-divider{
+  display:flex;align-items:center;gap:10px;width:100%;max-width:280px;
+  font-size:11px;color:var(--t3);
+}
+.ov-divider::before,.ov-divider::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+
+footer{
+  position:relative;z-index:1;
+  text-align:center;padding:18px 16px 28px;
+  font-size:10px;color:var(--t3);font-family:var(--mono);
+  letter-spacing:.6px;border-top:1px solid var(--border);margin-top:6px;
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ── OVERLAY ── -->
+<div class="overlay" id="ov">
+  <span class="ov-sun">☀️</span>
+  <div class="ov-title">Lumos-Sync</div>
+  <p class="ov-body">
+    Uses your phone's <strong>gyroscope + GPS</strong> to calculate the perfect reflector angle for maximum solar yield.<br><br>
+    Runs <strong>100% offline</strong> — no internet after setup.
+  </p>
+  <button class="btn-primary" id="grantBtn">Enable Sensors &amp; GPS</button>
+  <div class="ov-divider">or</div>
+  <button class="btn-ghost" id="demoBtn">▷ Try Demo Mode</button>
+</div>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">Lumos-Sync</div>
+      <div class="logo-sub">Reflector Alignment</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="demo-badge" id="demoBadge">◈ DEMO</div>
+    <div class="status-pill">
+      <div class="live-dot"></div>
+      <span id="hstat">READY</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── TABS ── -->
+<div class="tabs">
+  <div class="tab active" data-page="align"><span class="tab-icon">🎯</span>Align</div>
+  <div class="tab" data-page="solar"><span class="tab-icon">☀️</span>Solar</div>
+  <div class="tab" data-page="output"><span class="tab-icon">⚡</span>Output</div>
+  <div class="tab" data-page="guide"><span class="tab-icon">📋</span>Guide</div>
+  <div class="tab" data-page="about"><span class="tab-icon">ℹ️</span>About</div>
+</div>
+
+<!-- ══ ALIGN ══ -->
+<div class="page active" id="page-align">
+  <div class="card">
+    <div class="card-label">Digital Bubble Leveler · Live</div>
+    <div class="align-head">Align Your Reflector Wing</div>
+    <div class="align-hint" id="alignHint">
+      Move the <span style="color:var(--cyan)">blue bubble ●</span> to the
+      <span style="color:var(--gold)">gold ◎ target</span> by tilting the mirror.
+    </div>
+    <div class="arena" id="arena">
+      <div class="ring-outer"></div>
+      <div class="ch-h"></div><div class="ch-v"></div>
+      <div class="ring-m"></div><div class="ring-s"></div>
+      <div class="glow-ring" id="glowRing"></div>
+      <div class="target-zone" id="targetZone"><div class="target-ring"></div></div>
+      <div class="bubble" id="bubble"></div>
+    </div>
+    <div class="readout-row">
+      <div class="readout">
+        <div class="readout-lbl">TILT ↕</div>
+        <div class="readout-val" id="valBeta">0.0</div>
+        <div class="readout-unit">°</div>
+      </div>
+      <div class="readout">
+        <div class="readout-lbl">TILT ↔</div>
+        <div class="readout-val" id="valGamma">0.0</div>
+        <div class="readout-unit">°</div>
+      </div>
+    </div>
+    <div class="err-row">
+      <div class="err-box">
+        <div class="err-lbl">Error ↕</div>
+        <div class="err-val" id="errBeta">—</div>
+      </div>
+      <div class="err-box">
+        <div class="err-lbl">Error ↔</div>
+        <div class="err-val" id="errGamma">—</div>
+      </div>
+    </div>
+    <div class="dir-row">
+      <div class="dir-chip" id="dU">▲ Up</div>
+      <div class="dir-chip" id="dD">▼ Down</div>
+      <div class="dir-chip" id="dL">◀ Left</div>
+      <div class="dir-chip" id="dR">▶ Right</div>
+    </div>
+    <div class="status-bar warn" id="sbar">
+      <div class="status-icon" id="sicon">🎯</div>
+      <div>
+        <div class="status-main" id="smain">Waiting for sensor data…</div>
+        <div class="status-sub" id="ssub">Allow sensors &amp; GPS to begin</div>
+      </div>
+    </div>
+    <div class="conf-wrap">
+      <div class="conf-head">
+        <span>Alignment Confidence</span>
+        <span id="confPct">0%</span>
+      </div>
+      <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+    </div>
+    <div class="filter-note">
+      <div class="filter-dot"></div>
+      <div class="filter-txt">Smoothing filter active — ignores hand tremor &amp; vibration</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SOLAR ══ -->
+<div class="page" id="page-solar">
+  <div class="card">
+    <div class="card-label">Sun Position · GPS + Clock</div>
+    <div class="sol-grid">
+      <div class="sol-stat"><div class="sol-val gold" id="sunAz">—°</div><div class="sol-lbl">Azimuth</div></div>
+      <div class="sol-stat"><div class="sol-val" id="sunEl">—°</div><div class="sol-lbl">Elevation</div></div>
+      <div class="sol-stat"><div class="sol-val grn" id="mirrorTilt">—°</div><div class="sol-lbl">Mirror Tilt</div></div>
+    </div>
+    <div class="loc-row">
+      <div><div class="loc-lbl">SOLAR TIME</div><div class="loc-val" id="solarTime">—</div></div>
+      <div style="text-align:right"><div class="loc-lbl">LOCATION</div><div class="loc-val" id="locStr">Locating…</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Sun Arc · Today</div>
+    <canvas id="sunCanvas"></canvas>
+    <div style="margin-top:9px;font-size:10.5px;color:var(--t3);font-family:var(--mono);">● current position · arc shows 6 AM – 7 PM</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Algorithm</div>
+    <div class="sys-row"><div class="sys-k">Solar algorithm</div><div class="sys-v">Hour Angle method</div></div>
+    <div class="sys-row"><div class="sys-k">Accuracy</div><div class="sys-v">± 1°</div></div>
+    <div class="sys-row"><div class="sys-k">Recalculates every</div><div class="sys-v">2 minutes</div></div>
+    <div class="sys-row"><div class="sys-k">Connectivity required</div><div class="sys-v">None ✓</div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Live Calculation · Raw Values</div>
+    <div class="sys-row"><div class="sys-k">Latitude / Longitude</div><div class="sys-v" id="rawLatLon">—</div></div>
+    <div class="sys-row"><div class="sys-k">Day of year</div><div class="sys-v" id="rawDoy">—</div></div>
+    <div class="sys-row"><div class="sys-k">Solar declination (δ)</div><div class="sys-v" id="rawDecl">—</div></div>
+    <div class="sys-row"><div class="sys-k">Equation of time</div><div class="sys-v" id="rawEot">—</div></div>
+    <div class="sys-row"><div class="sys-k">Hour angle (H)</div><div class="sys-v" id="rawHangle">—</div></div>
+    <div style="margin-top:9px;font-size:10.5px;color:var(--t3);font-family:var(--mono);">Computed on-device from your device clock + GPS — cross-check any of these against a solar-position calculator.</div>
+  </div>
+</div>
+
+<!-- ══ OUTPUT ══ -->
+<div class="page" id="page-output">
+  <div class="card">
+    <div class="output-hero">
+      <div class="output-gain-label">PROJECTED REFLECTOR ENERGY BOOST</div>
+      <div class="output-gain" id="outputGain">+28%</div>
+      <div class="output-sub">estimated vs. standard fixed panel, based on published booster-mirror research — not a live sensor reading</div>
+    </div>
+    <div class="output-bars" id="outputBars"></div>
+    <div style="padding:0 4px">
+      <div class="chart-legend">
+        <span><span class="legend-dot" style="background:rgba(56,189,248,.35)"></span>Standard</span>
+        <span><span class="legend-dot" style="background:var(--gold)"></span>With Reflector (projected)</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Comparison · Right Now</div>
+    <div class="compare-row">
+      <div class="comp-card">
+        <div class="comp-label">FIXED PANEL</div>
+        <div class="comp-val" id="stdWatts">—</div>
+        <div class="comp-sub">Watts estimated</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-label">WITH REFLECTOR</div>
+        <div class="comp-val boost" id="boostWatts">—</div>
+        <div class="comp-sub">Watts estimated</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Potential Savings</div>
+    <div class="savings-bar-wrap">
+      <div class="sav-item">
+        <div class="sav-head"><span>Energy gain today</span><span style="color:var(--gold)" id="savEnergy">—</span></div>
+        <div class="sav-track"><div class="sav-fill" id="savEnergyBar" style="width:0%;background:linear-gradient(90deg,var(--cyan-d),var(--gold))"></div></div>
+      </div>
+      <div class="sav-item">
+        <div class="sav-head"><span>Monthly saving (est.)</span><span style="color:var(--green)" id="savMoney">—</span></div>
+        <div class="sav-track"><div class="sav-fill" id="savMoneyBar" style="width:0%;background:linear-gradient(90deg,var(--gold-d),var(--green))"></div></div>
+      </div>
+      <div class="sav-item">
+        <div class="sav-head"><span>vs. Motorised tracker cost</span><span style="color:var(--cyan)" id="savCost">90% cheaper</span></div>
+        <div class="sav-track"><div class="sav-fill" style="width:90%;background:linear-gradient(90deg,var(--cyan-d),var(--cyan))"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GUIDE ══ -->
+<div class="page" id="page-guide">
+  <div class="card">
+    <div class="card-label">Setup Guide · 6 Steps</div>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Mount the Reflector Wing</div>
+        <div class="step-body">Attach a <b>polished aluminium sheet or Mylar film</b> to a simple bracket with a hinge. Mount it beside your panel on the sun-facing side.</div>
+        <span class="step-tag">Materials ~₹500</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Set the Distance</div>
+        <div class="step-body">Position the mirror <b>30–80 cm</b> from the panel edge. Too close and the beam overshoots; too far and it loses intensity.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Attach Your Phone to the Mirror</div>
+        <div class="step-body">Clip or Velcro your phone to the <b>frame edge of the mirror</b> (not the reflective surface). Screen facing up.</div>
+        <span class="step-tag">Any Android or iOS phone</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <div class="step-title">Grant Sensors &amp; GPS</div>
+        <div class="step-body">Open Lumos-Sync and allow access. Your <b>GPS + current time</b> calculate the exact optimal angle — no internet needed after this point.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div>
+        <div class="step-title">Tilt Until Green</div>
+        <div class="step-body">Slowly tilt the mirror. The <b>blue bubble moves toward the gold ◎ target</b>. When it locks — screen glows green and phone vibrates. That's the optimal angle.</div>
+        <span class="step-tag">Haptic confirmation</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div>
+        <div class="step-title">Lock &amp; Re-align</div>
+        <div class="step-body">Tighten the hinge to hold the angle. <b>Re-align every 2–3 hours</b> as the sun moves. The app recalculates the target automatically — just retilt.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ABOUT ══ -->
+<div class="page" id="page-about">
+  <div class="card">
+    <div class="card-label">What is Lumos-Sync?</div>
+    <p class="about-desc">Fixed solar panels miss up to <strong>40% of potential energy</strong> because they can't follow the sun. Motorised trackers cost tens of thousands of rupees and consume electricity themselves.</p>
+    <p class="about-desc">Lumos-Sync pairs a <strong>lightweight passive reflector wing</strong> with this alignment app — bouncing extra sunlight onto your existing panel. No motor, no power draw, built from recycled materials.</p>
+    <div class="tag-row">
+      <div class="tag">Zero electricity</div>
+      <div class="tag">Works offline</div>
+      <div class="tag">Retrofittable</div>
+      <div class="tag">Under ₹500</div>
+      <div class="tag">Recyclable</div>
+      <div class="tag">Jugaad innovation</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Estimated Impact</div>
+    <div class="impact-grid">
+      <div class="imp-card"><div class="imp-val">40%</div><div class="imp-lbl">Energy missed by fixed panels</div></div>
+      <div class="imp-card"><div class="imp-val" style="color:var(--green)">~25%</div><div class="imp-lbl">Gain with reflector wing</div></div>
+      <div class="imp-card"><div class="imp-val" style="color:var(--cyan)">5%</div><div class="imp-lbl">Cost vs motor tracker</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Project Info</div>
+    <div class="about-row"><div class="about-k">Built by</div><div class="about-v">Ritikssha R</div></div>
+    <div class="about-row"><div class="about-k">Institution</div><div class="about-v">PSGRKC Coimbatore</div></div>
+    <div class="about-row"><div class="about-k">Contest</div><div class="about-v">CIIED Think Tank</div></div>
+    <div class="about-row"><div class="about-k">Version</div><div class="about-v">3.0</div></div>
+    <div class="about-row"><div class="about-k">Platform</div><div class="about-v">Mobile Web</div></div>
+  </div>
+</div>
+
+<footer>© 2026 Lumos-Sync · App-Guided Passive Solar Augmentation</footer>
+
+<script>
+const DEG=Math.PI/180,RAD=180/Math.PI;
+const $=id=>document.getElementById(id);
+
+// Elements
+const ov=$('ov'),grantBtn=$('grantBtn'),demoBtn=$('demoBtn');
+const bubble=$('bubble'),arena=$('arena'),targetZone=$('targetZone');
+const valBeta=$('valBeta'),valGamma=$('valGamma');
+const errBeta=$('errBeta'),errGamma=$('errGamma');
+const sbar=$('sbar'),sicon=$('sicon'),smain=$('smain'),ssub=$('ssub');
+const glowRing=$('glowRing'),demoBadge=$('demoBadge'),hstat=$('hstat');
+const confFill=$('confFill'),confPct=$('confPct'),alignHint=$('alignHint');
+const sunAzEl=$('sunAz'),sunElEl=$('sunEl'),mirrorTiltEl=$('mirrorTilt');
+const solarTimeEl=$('solarTime'),locStrEl=$('locStr');
+const dU=$('dU'),dD=$('dD'),dL=$('dL'),dR=$('dR');
+
+let lat=null,lon=null,solarAz=180,solarEl=45;
+let tBeta=22,tGamma=0,cBeta=0,cGamma=0,rawBeta=0,rawGamma=0;
+let wasAligned=false,lastVibe=0,sensorOn=false,isDemo=false,demoT=0;
+const ALPHA=0.15,THRESH=3.5;
+
+// ── TABS ──
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    $('page-'+t.dataset.page).classList.add('active');
+    if(t.dataset.page==='solar')drawSunPath();
+    if(t.dataset.page==='output')updateOutput();
+  });
+});
+
+// ── SOLAR MATH ──
+function solarPos(la,lo,date){
+  const doy=Math.floor((date-new Date(date.getFullYear(),0,0))/86400000);
+  const B=(360/365)*(doy-81)*DEG;
+  const EoT=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  const decl=23.45*Math.sin((360/365)*(doy-81)*DEG)*DEG;
+  const tzOff=date.getTimezoneOffset();
+  const solMins=date.getHours()*60+date.getMinutes()-tzOff+4*lo+EoT;
+  const H=(solMins/4-180)*DEG;
+  const la_r=la*DEG;
+  const sinEl=Math.sin(la_r)*Math.sin(decl)+Math.cos(la_r)*Math.cos(decl)*Math.cos(H);
+  const el=Math.asin(Math.max(-1,Math.min(1,sinEl)));
+  let az=Math.atan2(-Math.sin(H),Math.sin(la_r)*Math.cos(H)-Math.cos(la_r)*(Math.sin(decl)/Math.cos(decl)))*RAD;
+  if(az<0)az+=360;
+  return{el:el*RAD,az,doy,decl:decl*RAD,EoT,H:H*RAD};
+}
+
+function refreshSolar(){
+  if(lat===null)return;
+  const p=solarPos(lat,lon,new Date());
+  solarAz=p.az;solarEl=p.el;
+  sunAzEl.textContent=solarAz.toFixed(1)+'°';
+  sunElEl.textContent=Math.max(0,solarEl).toFixed(1)+'°';
+  const rll=$('rawLatLon'),rdoy=$('rawDoy'),rdecl=$('rawDecl'),reot=$('rawEot'),rh=$('rawHangle');
+  if(rll){
+    rll.textContent=lat.toFixed(4)+'°, '+lon.toFixed(4)+'°';
+    rdoy.textContent=p.doy;
+    rdecl.textContent=p.decl.toFixed(2)+'°';
+    reot.textContent=p.EoT.toFixed(2)+' min';
+    rh.textContent=p.H.toFixed(2)+'°';
+  }
+  const mt=((90-Math.max(0,solarEl))/2).toFixed(1);
+  mirrorTiltEl.textContent=mt+'°';
+  tBeta=parseFloat(mt);
+  tGamma=Math.max(-35,Math.min(35,(solarAz-180)/2));
+  // Solar time
+  const now=new Date();
+  const tzOff=now.getTimezoneOffset();
+  const B2=(360/365)*(Math.floor((now-new Date(now.getFullYear(),0,0))/86400000)-81)*DEG;
+  const EoT2=9.87*Math.sin(2*B2)-7.53*Math.cos(B2)-1.5*Math.sin(B2);
+  const sm2=now.getHours()*60+now.getMinutes()-tzOff+4*lon+EoT2;
+  const sh=Math.floor(sm2/60),smin=Math.round(Math.max(0,sm2%60));
+  solarTimeEl.textContent=`${String(sh).padStart(2,'0')}:${String(smin).padStart(2,'0')}`;
+  if(solarEl<3){
+    alignHint.innerHTML='☾ Sun is below horizon. App will update at sunrise.';
+  } else {
+    alignHint.innerHTML=`Move bubble ● to gold ◎ target. Mirror needs <b style="color:var(--gold)">${mt}°</b> tilt toward <b style="color:var(--cyan)">${solarAz.toFixed(0)}° azimuth</b>.`;
+  }
+}
+
+// ── SUN ARC ──
+function drawSunPath(){
+  const canvas=$('sunCanvas');
+  if(!canvas||lat===null)return;
+  const dpr=window.devicePixelRatio||1;
+  const cw=canvas.offsetWidth||300;
+  canvas.width=cw*dpr;canvas.height=150*dpr;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const ch=150;
+  ctx.fillStyle='#0f1525';ctx.fillRect(0,0,cw,ch);
+  // Elevation grid
+  ctx.strokeStyle='rgba(56,189,248,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){
+    const y=ch*0.1+i*(ch*0.78/3);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cw,y);ctx.stroke();
+    ctx.fillStyle='rgba(56,189,248,.3)';ctx.font=`8px JetBrains Mono,monospace`;
+    ctx.fillText(`${90-i*30}°`,2,y-2);
+  }
+  // Arc
+  const pts=[];
+  for(let h=5;h<=20;h+=0.15){
+    const d=new Date();d.setHours(Math.floor(h));d.setMinutes((h%1)*60);d.setSeconds(0);
+    const p=solarPos(lat,lon,d);
+    if(p.el<0)continue;
+    pts.push({x:(h-5)/15*cw,y:ch*0.88-(p.el/90)*(ch*0.78)});
+  }
+  if(pts.length>1){
+    const g=ctx.createLinearGradient(0,0,cw,0);
+    g.addColorStop(0,'rgba(245,158,11,.2)');g.addColorStop(.5,'rgba(245,158,11,.9)');g.addColorStop(1,'rgba(245,158,11,.2)');
+    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+    pts.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle=g;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+  }
+  // Current dot
+  const now=new Date();
+  const nh=now.getHours()+(now.getMinutes()/60);
+  if(nh>=5&&nh<=20){
+    const cp=solarPos(lat,lon,now);
+    if(cp.el>=0){
+      const cx=(nh-5)/15*cw,cy=ch*0.88-(cp.el/90)*(ch*0.78);
+      ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.fillStyle='rgba(245,158,11,.12)';ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fillStyle='#f59e0b';ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    }
+  }
+  // Hour labels
+  ctx.fillStyle='rgba(61,82,112,.9)';ctx.font=`8.5px JetBrains Mono,monospace`;ctx.textAlign='center';
+  ['6AM','9AM','12PM','3PM','6PM'].forEach((l,i)=>ctx.fillText(l,(i/4)*cw,ch-3));
+}
+
+// ── OUTPUT / CHART ──
+const stdHeights=[18,24,32,38,46,52,48,42,34,24,16];
+const boostMult=[1.22,1.25,1.27,1.28,1.30,1.30,1.29,1.27,1.26,1.24,1.22];
+
+function updateOutput(){
+  // Bars
+  const barsEl=$('outputBars');
+  if(!barsEl.children.length){
+    stdHeights.forEach((h,i)=>{
+      const g=document.createElement('div');g.className='ob-group';
+      g.innerHTML=`<div class="ob ob-std" style="height:${h}px"></div><div class="ob ob-boost" style="height:${Math.round(h*boostMult[i])}px"></div>`;
+      barsEl.appendChild(g);
+    });
+  }
+  // Current stats
+  const elev=Math.max(0,solarEl);
+  const baseW=Math.round(250*(elev/90));
+  const boostW=Math.round(baseW*1.28);
+  const gain=Math.round((boostW-baseW)/baseW*100)||28;
+  $('outputGain').textContent=`+${gain}%`;
+  $('stdWatts').textContent=baseW+'W';
+  $('boostWatts').textContent=boostW+'W';
+  // Savings
+  const dailyKwh=((boostW-baseW)*6/1000).toFixed(2);
+  const monthlyRs=Math.round(dailyKwh*30*7);
+  $('savEnergy').textContent=dailyKwh+' kWh';
+  $('savMoney').textContent='₹'+monthlyRs+'/mo';
+  const epct=Math.min(100,parseFloat(dailyKwh)/0.5*100);
+  const mpct=Math.min(100,monthlyRs/200*100);
+  $('savEnergyBar').style.width=epct+'%';
+  $('savMoneyBar').style.width=mpct+'%';
+}
+
+// ── ALIGNMENT UI ──
+function updateUI(){
+  cBeta+=ALPHA*(rawBeta-cBeta);
+  cGamma+=ALPHA*(rawGamma-cGamma);
+  const aW=arena.getBoundingClientRect().width||280,R=aW*0.40,MAX=45;
+  // Bubble (inverted liquid physics)
+  const bx=-(cGamma/MAX)*R,by=-(cBeta/MAX)*R;
+  const bd=Math.sqrt(bx*bx+by*by),bs=bd>R?R/bd:1;
+  bubble.style.left=(50+(bx*bs/aW)*100)+'%';
+  bubble.style.top=(50+(by*bs/aW)*100)+'%';
+  // Target
+  const tx=-(tGamma/MAX)*R,ty=-(tBeta/MAX)*R;
+  const td=Math.sqrt(tx*tx+ty*ty),ts=td>R*.83?R*.83/td:1;
+  targetZone.style.left=(50+(tx*ts/aW)*100)+'%';
+  targetZone.style.top=(50+(ty*ts/aW)*100)+'%';
+  // Errors
+  const eB=cBeta-tBeta,eG=cGamma-tGamma;
+  const totalErr=Math.sqrt(eB*eB+eG*eG);
+  valBeta.textContent=cBeta.toFixed(1);valGamma.textContent=cGamma.toFixed(1);
+  errBeta.textContent=(eB>=0?'+':'')+eB.toFixed(1)+'°';
+  errGamma.textContent=(eG>=0?'+':'')+eG.toFixed(1)+'°';
+  errBeta.className='err-val'+(Math.abs(eB)<THRESH?' ok':'');
+  errGamma.className='err-val'+(Math.abs(eG)<THRESH?' ok':'');
+  const aligned=totalErr<THRESH;
+  bubble.classList.toggle('on',aligned);
+  targetZone.classList.toggle('matched',aligned);
+  glowRing.classList.toggle('active',aligned);
+  valBeta.classList.toggle('ok',aligned);valGamma.classList.toggle('ok',aligned);
+  dU.className='dir-chip'+(aligned?' done':(eB>THRESH?' active':''));
+  dD.className='dir-chip'+(aligned?' done':(eB<-THRESH?' active':''));
+  dR.className='dir-chip'+(aligned?' done':(eG>THRESH?' active':''));
+  dL.className='dir-chip'+(aligned?' done':(eG<-THRESH?' active':''));
+  const conf=Math.max(0,Math.min(100,Math.round((1-totalErr/45)*100)));
+  confFill.style.width=conf+'%';confPct.textContent=conf+'%';
+  if(aligned){
+    sbar.className='status-bar good';sicon.textContent='✅';
+    smain.textContent='Mirror aligned — sunlight reflecting onto panel.';
+    ssub.textContent=`Error: ±${totalErr.toFixed(1)}° · Lock this position now`;
+    if(!wasAligned){vibe();wasAligned=true;}
+  } else {
+    sbar.className='status-bar warn';sicon.textContent='🎯';
+    smain.textContent=`Adjust mirror — ${totalErr.toFixed(1)}° off target`;
+    const tips=[];
+    if(eB>THRESH)tips.push('Tilt Up ▲');if(eB<-THRESH)tips.push('Tilt Down ▼');
+    if(eG>THRESH)tips.push('Tilt Right ▶');if(eG<-THRESH)tips.push('Tilt Left ◀');
+    ssub.textContent=tips.join(' · ')||'Almost there…';
+    wasAligned=false;
+  }
+}
+
+function vibe(){
+  const n=Date.now();if(n-lastVibe<2000)return;
+  lastVibe=n;
+  if(navigator.vibrate)navigator.vibrate([100,50,100,50,220]);
+}
+
+function onOrient(e){
+  if(e.beta===null)return;
+  rawBeta=e.beta??0;rawGamma=e.gamma??0;sensorOn=true;updateUI();
+}
+
+// ── GPS ──
+function startGPS(){
+  navigator.geolocation.getCurrentPosition(
+    p=>{
+      lat=p.coords.latitude;lon=p.coords.longitude;
+      locStrEl.textContent=`${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+      refreshSolar();setInterval(refreshSolar,120000);
+      updateOutput();
+    },
+    ()=>{
+      lat=20.59;lon=78.96;
+      locStrEl.textContent='India avg (GPS unavailable)';
+      refreshSolar();setInterval(refreshSolar,120000);
+      updateOutput();
+    },
+    {enableHighAccuracy:true,timeout:10000}
+  );
+}
+
+// ── DEMO MODE ──
+function startDemo(){
+  isDemo=true;sensorOn=true;
+  ov.classList.add('hidden');
+  demoBadge.classList.add('show');
+  hstat.textContent='DEMO';
+  lat=19.076;lon=72.877;
+  locStrEl.textContent='Mumbai (demo)';
+  refreshSolar();setInterval(refreshSolar,120000);
+  updateOutput();
+  setInterval(()=>{
+    demoT+=0.02;
+    const phase=Math.max(0,Math.sin(demoT*0.35));
+    const noise=Math.sin(demoT*7)*0.35;
+    rawBeta=tBeta+(1-phase)*20*Math.sin(demoT*.9)+noise;
+    rawGamma=tGamma+(1-phase)*14*Math.cos(demoT*.6)+noise*.6;
+    updateUI();
+  },50);
+}
+
+// ── REAL MODE ──
+async function startReal(){
+  ov.classList.add('hidden');hstat.textContent='LIVE';startGPS();
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r==='granted')window.addEventListener('deviceorientation',onOrient,true);
+      else startDemo();
+    }catch{startDemo();}
+  } else {
+    window.addEventListener('deviceorientation',onOrient,true);
+  }
+  setTimeout(()=>{if(!sensorOn)startDemo();},3000);
+  smain.textContent='Sensors active — tilt the mirror slowly';
+  ssub.textContent='GPS locating… target angle coming shortly';
+}
+
+grantBtn.addEventListener('click',startReal);
+demoBtn.addEventListener('click',startDemo);
+
+// Init positions
+bubble.style.left='50%';bubble.style.top='50%';
+targetZone.style.left='50%';targetZone.style.top='50%';
+setInterval(()=>{if(lat!==null){refreshSolar();updateOutput();}},60000);
+</script>
+</body>
+</html>
